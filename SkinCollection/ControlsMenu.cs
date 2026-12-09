@@ -76,7 +76,7 @@ namespace SkinCollection
                     if (row.parent == null)
                         continue;
                     var target = FindTargetColumn(row);
-                    if (AlreadyInjected(target, row))
+                    if (AlreadyInjected(row))
                         continue;
                     Inject(row, target);
                 }
@@ -131,15 +131,14 @@ namespace SkinCollection
             return column.Cast<Transform>().Count(c => c.GetComponentInChildren<RebindActionUI>(true) != null);
         }
 
-        private static bool AlreadyInjected(Transform column, Transform row)
+        /// <summary>
+        /// Looks in every sibling column: the column with the fewest rows can change between opens
+        /// (other mods add rows too), so checking only the chosen column could inject a second copy.
+        /// </summary>
+        private static bool AlreadyInjected(Transform row)
         {
-            foreach (Transform child in column)
-            {
-                var marker = child.GetComponent<SkinCollectionRow>();
-                if (marker != null && marker.Source == row)
-                    return true;
-            }
-            return false;
+            var scope = row.parent.parent != null ? row.parent.parent : row.parent;
+            return scope.GetComponentsInChildren<SkinCollectionRow>(true).Any(m => m.Source == row);
         }
 
         private static void Inject(Transform row, Transform column)

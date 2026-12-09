@@ -132,6 +132,8 @@ namespace SkinCollection
 
         public void Toggle()
         {
+            if (IsTextFieldFocused())
+                return;
             if (IsOpen)
                 Close();
             else
@@ -147,11 +149,29 @@ namespace SkinCollection
         {
             if (Player.LocalPlayer == null || MainMenuManager.IsInMenu || PauseManager.IsPaused || ChatManager.IsTyping)
                 return false;
+            if (IsTextFieldFocused())
+                return false;
             if (PlayerUI.UIDisabled || EndGameUI.IsShowingEndGame || EndGameEffects.IsShowingEndGame)
                 return false;
             if (LoadingManager.IsLoadingIn || IslandManager.IsLoading || SelfDrivingBoat.IsDriving)
                 return false;
             return true;
+        }
+
+        /// <summary>
+        /// True while any text field has keyboard focus, such as another mod's search or command box.
+        /// Only the game's chat sets ChatManager.IsTyping.
+        /// </summary>
+        public static bool IsTextFieldFocused()
+        {
+            var selected = UnityEngine.EventSystems.EventSystem.current?.currentSelectedGameObject;
+            if (selected == null)
+                return false;
+            var tmp = selected.GetComponent<TMP_InputField>();
+            if (tmp != null && tmp.isFocused)
+                return true;
+            var legacy = selected.GetComponent<InputField>();
+            return legacy != null && legacy.isFocused;
         }
 
         private void Open()
@@ -217,7 +237,18 @@ namespace SkinCollection
             // Start the journal's fade at 1 so the thinking background doesn't flicker.
             ThinkingAlphaField?.SetValue(_sourceUI, 1f);
             PlayerUI.OnToggleThinking();
+            // PlayerThinking.ToggleThinking(true) raises OnThinking; tutorials such as "Press Tab" wait for it.
+            try
+            {
+                (OnThinkingField?.GetValue(null) as Action)?.Invoke();
+            }
+            catch (Exception e)
+            {
+                Plugin.Log.LogWarning($"PlayerThinking.OnThinking handler failed: {e}");
+            }
         }
+
+        private static readonly FieldInfo OnThinkingField = AccessTools.Field(typeof(PlayerThinking), "OnThinking");
 
         private void HideJournalInstantly()
         {
@@ -237,7 +268,7 @@ namespace SkinCollection
 
         public void ToggleUnobtainable()
         {
-            if (!IsOpen || ShowUnobtainable == null)
+            if (!IsOpen || ShowUnobtainable == null || IsTextFieldFocused())
                 return;
             ShowUnobtainable.Value = !ShowUnobtainable.Value;
             BuildPages();
@@ -283,6 +314,10 @@ namespace SkinCollection
             if (!IsOpen)
                 return;
             IsOpen = false;
+            // Stop rendering the cloned meshes now: the journal's camera would otherwise draw them over its
+            // creatures if it opens during our fade-out. The fade keeps showing the last frame of our texture.
+            if (_cameraRoot != null)
+                _cameraRoot.SetActive(false);
 
             // Leave the shared "thinking" state the same way PlayerThinking.ToggleThinking(false) does,
             // minus PlayerUI.OnToggleThinking (that would toggle the real journal).
@@ -330,7 +365,9 @@ namespace SkinCollection
                 _alpha = Mathf.MoveTowards(_alpha, target, Time.unscaledDeltaTime / FadeTime);
                 float eased = IsOpen ? Mathf.Sin(_alpha * Mathf.PI / 2f) : 1f - Mathf.Cos(_alpha * Mathf.PI / 2f);
                 _holder.alpha = eased;
-                ShaderManager.SetThinkingAlpha(eased);
+                // The journal opened during our fade-out: it owns the thinking alpha now.
+                if (IsOpen || !PlayerThinking.IsThinking)
+                    ShaderManager.SetThinkingAlpha(eased);
 
                 if (!IsOpen && _alpha <= 0f)
                 {
@@ -668,6 +705,8 @@ namespace SkinCollection
 
                 _canvas.alpha = 0f;
                 _holder.alpha = 0f;
+                // The previous clones may have died open (disconnect); otherwise the fade would think it's done.
+                _alpha = 0f;
                 Plugin.Log.LogInfo($"Skin menu built ({_slots.Count} slots per page, {_cloudy.Count} cloud parts, "
                                    + $"item material: {(_itemMaterial != null ? _itemMaterial.name : "none")}, boat material: {(_boatMaterial != null ? _boatMaterial.name : "none")})");
                 return true;
@@ -742,7 +781,11 @@ namespace SkinCollection
             if (_cameraRoot != null)
                 Destroy(_cameraRoot);
             if (_texture != null)
+            {
                 _texture.Release();
+                Destroy(_texture);
+                _texture = null;
+            }
             // Materials aren't destroyed with their renderers: the slots' per-renderer instances and our base copies.
             foreach (var view in _slots)
             {

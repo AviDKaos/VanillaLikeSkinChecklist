@@ -41,8 +41,29 @@ namespace SkinCollection
             _hint = gameObject.AddComponent<SkinHint>();
             _hint.Enabled = tutorialHint;
 
-            new Harmony(PluginGuid).PatchAll(typeof(Plugin).Assembly);
+            PatchAll();
             Log.LogInfo($"{PluginName} {PluginVersion} loaded");
+        }
+
+        /// <summary>
+        /// One patch class at a time, so a game member renamed by an update only loses that patch, not all of them.
+        /// </summary>
+        private static void PatchAll()
+        {
+            var harmony = new Harmony(PluginGuid);
+            foreach (var type in AccessTools.GetTypesFromAssembly(typeof(Plugin).Assembly))
+            {
+                if (type.GetCustomAttributes(typeof(HarmonyPatch), false).Length == 0)
+                    continue;
+                try
+                {
+                    harmony.CreateClassProcessor(type).Patch();
+                }
+                catch (System.Exception e)
+                {
+                    Log.LogError($"Could not apply patch {type.Name}; that feature is off: {e.Message}");
+                }
+            }
         }
 
         private void Start()
