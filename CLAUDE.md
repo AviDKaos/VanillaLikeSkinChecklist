@@ -189,6 +189,8 @@ Requirements:
 
 ### 1.1.2 (hotfix from the 2026-12-09 bug audit, tested in-game)
 
+- Published on Thunderstore and tagged/released on GitHub (v1.1.2) on 2026-12-09.
+
 - `SkinMenu.IsTextFieldFocused()`: K/U are ignored while a TMP/legacy input field has focus (DevToolsUnlocked panel).
 - `EnsureBuilt` resets `_alpha` (clones destroyed while open left the fade at 1). `Close` disables `_cameraRoot` at once,
   and the fade-out stops driving `SetThinkingAlpha` once the journal is open. `SwitchToJournal` raises
