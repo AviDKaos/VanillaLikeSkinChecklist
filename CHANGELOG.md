@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.1.2
+
+- K and U no longer open or change the menu while you type in a text field, such as another mod's search box.
+- Fixed the menu opening empty after leaving a lobby with it open.
+- Fixed skins briefly showing over the creatures when opening the journal right after closing the menu.
+- Switching from the menu to the journal with Tab now completes the "open the journal" tutorial step.
+- The menu's rows in the Controls menu can no longer appear twice when other mods add rows too.
+- After a game update, a part of the mod that no longer fits is turned off on its own instead of breaking the rest.
+- Fixed a small memory leak each time you joined a lobby.
+
 ## 1.1.1
 
 - Fixed skins in the menu looking cooked or burnt after cooking an item that was in your inventory.

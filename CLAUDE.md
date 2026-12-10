@@ -187,6 +187,14 @@ Requirements:
     at build time, so possibly one commit before uncommitted release changes) and diff the ilspycmd output against a
     rebuild. A byte comparison fails, because line endings change the deterministic DLL.
 
+### 1.1.2 (hotfix from the 2026-12-09 bug audit, tested in-game)
+
+- `SkinMenu.IsTextFieldFocused()`: K/U are ignored while a TMP/legacy input field has focus (DevToolsUnlocked panel).
+- `EnsureBuilt` resets `_alpha` (clones destroyed while open left the fade at 1). `Close` disables `_cameraRoot` at once,
+  and the fade-out stops driving `SetThinkingAlpha` once the journal is open. `SwitchToJournal` raises
+  `PlayerThinking.OnThinking` via reflection (tutorial step). `DestroyClones` destroys the RenderTexture.
+- `ControlsMenu.AlreadyInjected` searches every sibling column. `Plugin.PatchAll` patches each class in its own try/catch.
+
 ## Known game API
 
 **Confirmed** = read from the compiled IL of the *Fresh Wheel Spins* mod (Estonia, v1.0.0), which calls these.
